@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Medication Reminder App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #eef2f7;
+      margin: 0;
+      padding: 0;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .container {
+      max-width: 700px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #2980b9;
+    }
+    .screen { display: none; }
+    .active { display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    .missed-row { background-color: #ffe6e6; }
+    .top-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .alert {
+      background-color: #fffae6;
+      border-left: 5px solid #f1c40f;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: #7f6000;
+    }
+    .stats {
+      background-color: #f9f9f9;
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 6px;
+    }
+    .status-btn {
+      padding: 6px 10px;
+      margin: 2px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .status-taken {
+      background-color: #3498db;
+      color: white;
+    }
+    .status-missed {
+      background-color: white;
+      color: #7f8c8d;
+      border: 1px solid #ccc;
+    }
+    .status-delete {
+      background-color: #e74c3c;
+      color: white;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 999;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.4);
+    }
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 80%;
+      max-width: 500px;
+    }
+    .close {
+      float: right;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="alertBox" class="alert" style="display:none;"></div>
+
+    <div id="startScreen" class="screen active">
+      <h2>Medication Reminder</h2>
+      <button onclick="prepareLogin('patient')">Login as Patient</button>
+      <button onclick="prepareLogin('caregiver')">Login as Caregiver</button>
+      <button onclick="showScreen('registerScreen')">Create New Account</button>
+    </div>
+
+    <div id="loginScreen" class="screen">
+      <div class="top-buttons">
+        <button onclick="showScreen('startScreen')">← Back</button>
+      </div>
+      <h2>Login</h2>
+      <input type="email" id="loginEmail" placeholder="Email" />
+      <input type="password" id="loginPassword" placeholder="Password" />
+      <button onclick="login()">Login</button>
+    </div>
+
+    <div id="registerScreen" class="screen">
+      <div class="top-buttons">
+        <button onclick="showScreen('startScreen')">← Back</button>
+      </div>
+      <h2>Register</h2>
+      <input type="text" id="regName" placeholder="Name" />
+      <input type="email" id="regEmail" placeholder="Email" />
+      <input type="password" id="regPassword" placeholder="Password" />
+      <select id="regRole">
+        <option value="patient">Patient</option>
+        <option value="caregiver">Caregiver</option>
+      </select>
+      <button onclick="register()">Register</button>
+    </div>
+
+    <div id="patientDashboard" class="screen">
+      <div class="top-buttons">
+        <button onclick="logout()">Logout</button>
+      </div>
+
+      <h2>Patient Dashboard</h2>
+      <input type="text" id="medName" placeholder="Medication Name" />
+      <input type="text" id="medDosage" placeholder="Dosage" />
+      <input type="time" id="medTime" />
+      <input type="email" id="caregiverEmail" placeholder="Caregiver Email" />
+      <select id="medRepeat">
+        <option value="once">Once</option>
+        <option value="daily">Daily</option>
+        <option value="every8">Every 8 Hours</option>
+      </select>
+<input type="date" id="medDate" />
+      <button onclick="addMedication()">Add Medication</button>
+<input type="text" id="searchMed" placeholder="Search by medication name..." oninput="displayMedications()" />
+      <h3>Medication Log</h3>
+      <table id="medTable">
+        <thead>
+          <tr><th>Name</th><th>Dosage</th><th>Time</th><th>Day</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+<button onclick="exportMedicationsPDF()">Export as PDF</button>
+      <div class="stats" id="statsBox"></div>
+    </div>
+    <div id="caregiverDashboard" class="screen">
+      <div class="top-buttons">
+        <button onclick="logout()">Logout</button>
+      </div>
+
+      <h2>Caregiver Dashboard</h2>
+      <button onclick="openMissedModal()">View Missed Doses</button>
+
+      <h3>All Medications</h3>
+      <table id="caregiverTable">
+        <thead>
+          <tr><th>Patient</th><th>Name</th><th>Dosage</th><th>Time</th><th>Day</th><th>Status</th></tr>
+        </thead>
+        <tbody></tbody>
+
+      </table>
+
+      <div class="stats" id="caregiverStats"></div>
+    </div>
+
+    <!-- نافذة منبثقة للجرعات الفائتة -->
+    <div id="missedModal" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeMissedModal()">&times;</span>
+        <h3>Missed Doses</h3>
+        <ul id="missedListPopup"></ul>
+      </div>
+    </div>
+  </div>
+  <script>
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+    let medications = JSON.parse(localStorage.getItem('medications')) || [];
+    let currentUser = null;
+    let loginRole = null;
+
+    const caregiverEmailInput = document.getElementById('caregiverEmail');
+    const alertBox = document.getElementById('alertBox');
+    const statsBox = document.getElementById('statsBox');
+    const caregiverStats = document.getElementById('caregiverStats');
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+function exportMedicationsPDF() {
+  const content = document.getElementById('medTable').outerHTML;
+  const win = window.open('', '', 'height=700,width=900');
+  win.document.write('<html><head><title>Medication Report</title></head><body>');
+  win.document.write('<h2>Medication Report</h2>');
+  win.document.write(content);
+  win.document.write('</body></html>');
+  win.document.close();
+  win.print();
+}
+
+    function prepareLogin(role) {
+      loginRole = role;
+      showScreen('loginScreen');
+    }
+
+    function register() {
+      const name = regName.value.trim();
+      const email = regEmail.value.trim();
+      const password = regPassword.value;
+      const role = regRole.value;
+
+      if (!name || !email || !password) return alert("Please fill all fields");
+      if (users.find(u => u.email === email)) return alert("Email already registered");
+
+      const user = { id: Date.now(), name, email, password, role };
+      users.push(user);
+      localStorage.setItem('users', JSON.stringify(users));
+      alert("Registered successfully");
+      showScreen('startScreen');
+    }
+
+    function login() {
+      const email = loginEmail.value.trim();
+      const password = loginPassword.value;
+      const user = users.find(u => u.email === email && u.password === password && u.role === loginRole);
+      if (!user) return alert("Invalid credentials or role");
+
+      currentUser = user;
+      localStorage.setItem('currentUser', JSON.stringify(user));
+
+      if (user.role === 'patient') {
+        showScreen('patientDashboard');
+        displayMedications();
+      } else {
+        showScreen('caregiverDashboard');
+        displayCaregiverView();
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('currentUser');
+      showScreen('startScreen');
+    }
+
+ function addMedication() {
+  const name = medName.value.trim();
+  const dosage = medDosage.value.trim();
+  const time = medTime.value;
+  const dateInput = medDate.value;
+  const caregiverEmail = caregiverEmailInput.value.trim().toLowerCase();
+  const repeat = medRepeat.value;
+
+  if (!name || !dosage || !time || !dateInput || !caregiverEmail) {
+    return alert("Please fill all fields");
+  }
+
+  const caregiver = users.find(u => u.email.toLowerCase() === caregiverEmail && u.role === 'caregiver');
+  if (!caregiver) return alert("Caregiver not found");
+
+  const medsToAdd = [];
+  const baseTime = new Date(dateInput);
+  const [hour, minute] = time.split(':').map(Number);
+  baseTime.setHours(hour, minute, 0, 0);
+
+  if (repeat === 'once') {
+    medsToAdd.push({ time: time, date: baseTime.toDateString() });
+  } else if (repeat === 'daily') {
+    for (let i = 0; i < 7; i++) {
+      const t = new Date(baseTime);
+      t.setDate(t.getDate() + i);
+      medsToAdd.push({ time: t.toTimeString().slice(0,5), date: t.toDateString() });
+    }
+  } else if (repeat === 'every8') {
+    for (let i = 0; i < 3; i++) {
+      const t = new Date(baseTime);
+      t.setHours(t.getHours() + i * 8);
+      medsToAdd.push({ time: t.toTimeString().slice(0,5), date: t.toDateString() });
+    }
+  }
+
+  medsToAdd.forEach(entry => {
+    const med = {
+      id: Date.now() + Math.random(),
+      userId: currentUser.id,
+      caregiverId: caregiver.id,
+      name,
+      dosage,
+      time: entry.time,
+      date: entry.date,
+      status: 'Pending'
+    };
+    medications.push(med);
+  });
+
+  localStorage.setItem('medications', JSON.stringify(medications));
+  alert("Medication(s) added");
+  displayMedications();
+}
+
+    function getDayName(dateStr) {
+      const day = new Date(dateStr).toLocaleDateString('en-US', { weekday: 'long' });
+      return day;
+    }
+
+    function displayMedications() {
+  if (!currentUser) {
+    currentUser = JSON.parse(localStorage.getItem('currentUser'));
+  }
+
+  const tbody = medTable.querySelector('tbody');
+  tbody.innerHTML = '';
+
+  const searchTerm = document.getElementById('searchMed').value.toLowerCase();
+
+  const userMeds = medications.filter(m =>
+    m.userId === currentUser.id &&
+    (!searchTerm || m.name.toLowerCase().includes(searchTerm))
+  );
+
+  userMeds.forEach((med) => {
+    const row = tbody.insertRow();
+    row.insertCell(0).innerText = med.name;
+    row.insertCell(1).innerText = med.dosage;
+    row.insertCell(2).innerText = med.time;
+    row.insertCell(3).innerText = getDayName(med.date);
+    row.insertCell(4).innerText = med.status;
+    const actions = row.insertCell(5);
+
+    const takenBtn = document.createElement('button');
+    takenBtn.innerText = "Taken";
+    takenBtn.className = "status-btn status-taken";
+    takenBtn.onclick = () => {
+      med.status = "Taken";
+      localStorage.setItem('medications', JSON.stringify(medications));
+      displayMedications();
+    };
+    actions.appendChild(takenBtn);
+
+    const missedBtn = document.createElement('button');
+    missedBtn.innerText = "Missed";
+    missedBtn.className = "status-btn status-missed";
+    missedBtn.onclick = () => {
+      med.status = "Missed";
+      localStorage.setItem('medications', JSON.stringify(medications));
+      displayMedications();
+    };
+    actions.appendChild(missedBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.innerText = "Delete";
+    delBtn.className = "status-btn status-delete";
+    delBtn.onclick = () => {
+      medications = medications.filter(m => m.id !== med.id);
+      localStorage.setItem('medications', JSON.stringify(medications));
+      displayMedications();
+    };
+    actions.appendChild(delBtn);
+  });
+
+  updateStats(userMeds, statsBox);
+}
+
+    function updateStats(meds, container) {
+      const taken = meds.filter(m => m.status === 'Taken').length;
+      const missed = meds.filter(m => m.status === 'Missed').length;
+      const total = meds.length;
+      const percent = total ? Math.round((taken / total) * 100) : 0;
+      container.innerHTML = `
+        <strong>Adherence Stats:</strong><br>
+        Taken: ${taken} | Missed: ${missed} | Total: ${total}<br>
+        Adherence Rate: ${percent}%
+      `;
+    }
+
+    function displayCaregiverView() {
+      const meds = medications.filter(m => m.caregiverId === currentUser.id);
+      const tbody = caregiverTable.querySelector('tbody');
+      tbody.innerHTML = '';
+      meds.forEach(med => {
+        const user = users.find(u => u.id === med.userId);
+        const row = tbody.insertRow();
+        if (med.status === 'Missed') row.classList.add('missed-row');
+        row.insertCell(0).innerText = user.name;
+        row.insertCell(1).innerText = med.name;
+        row.insertCell(2).innerText = med.dosage;
+        row.insertCell(3).innerText = med.time;
+        row.insertCell(4).innerText = getDayName(med.date);
+        row.insertCell(5).innerText = med.status;
+      });
+
+      const grouped = {};
+      meds.forEach(m => {
+        grouped[m.userId] = grouped[m.userId] || [];
+        grouped[m.userId].push(m);
+      });
+
+      caregiverStats.innerHTML = '';
+      Object.keys(grouped).forEach(uid => {
+        const user = users.find(u => u.id == uid);
+        const box = document.createElement('div');
+        box.className = 'stats';
+        const title = document.createElement('h4');
+        title.innerText = `Stats for ${user.name}`;
+        box.appendChild(title);
+        updateStats(grouped[uid], box);
+        caregiverStats.appendChild(box);
+      });
+    }
+
+    function openMissedModal() {
+      const popup = document.getElementById('missedListPopup');
+      popup.innerHTML = '';
+      const missed = medications.filter(m => m.status === 'Missed' && m.caregiverId === currentUser.id);
+      missed.forEach(med => {
+        const user = users.find(u => u.id === med.userId);
+        const li = document.createElement('li');
+const fullDate = new Date(med.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+li.innerText = `${user.name}: ${med.name} (${med.dosage}) on ${fullDate} at ${med.time}`;
+        popup.appendChild(li);
+      });
+      document.getElementById('missedModal').style.display = 'block';
+    }
+
+    function closeMissedModal() {
+      document.getElementById('missedModal').style.display = 'none';
+    }
+
+    function checkReminders() {
+      const now = new Date();
+      const currentTime = now.toTimeString().slice(0,5);
+      const alerts = medications.filter(m =>
+        m.userId === currentUser?.id &&
+        m.status === 'Pending' &&
+        Math.abs(timeDiffMinutes(currentTime, m.time)) <= 5
+      );
+      if (alerts.length > 0) {
+        alertBox.style.display = 'block';
+        alertBox.innerText = `Reminder: You have ${alerts.length} dose(s) due around ${currentTime}`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+    }
+
+    function timeDiffMinutes(t1, t2) {
+      const [h1, m1] = t1.split(':').map(Number);
+      const [h2, m2] = t2.split(':').map(Number);
+      return Math.abs((h1 * 60 + m1) - (h2 * 60 + m2));
+    }
+
+    setInterval(checkReminders, 60000); // check every minute
+
+    window.onload = () => {
+      const saved = JSON.parse(localStorage.getItem('currentUser'));
+      if (saved) {
+        currentUser = saved;
+        loginRole = saved.role;
+        if (saved.role === 'patient') {
+          showScreen('patientDashboard');
+          displayMedications();
+        } else {
+          showScreen('caregiverDashboard');
+          displayCaregiverView();
+        }
+      }
+    };
+  </script>
+</body>
+</html>
